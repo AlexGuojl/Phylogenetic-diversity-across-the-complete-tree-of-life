@@ -20,9 +20,12 @@ iucn <- read.csv(file="/Users/alexgjl/dated-complete-tree/config/latest_iucn_202
 #resolved_medianED <-  read.csv("/Users/alexgjl/Desktop/third_submission_to_nc/updated_fields/ed_median.csv",
 #                              stringsAsFactors=F, header=T)
 
-pd_all_life <-  read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/PD_all_Life.csv",
-                         stringsAsFactors=F, header=T)
-median_PD <- median(as.numeric(pd_all_life[1, -1]), na.rm = TRUE)
+pd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/PD_median2.0.csv",
+                    stringsAsFactors=F, header=T)
+median_PD <- pd_vals %>%
+  filter(ott == 93302) %>%
+  pull(median_pd)
+
 tree_with_median <- colnames(pd_all_life)[-1][which.min(abs(as.numeric(pd_all_life[1, -1]) - median(as.numeric(pd_all_life[1, -1]), na.rm = TRUE)))]
 data.frame(
   tree = tree_with_median,
@@ -34,18 +37,20 @@ data.frame(
 #Tree_377 provides the closest estimation to median PD
 #Therefore, while seeing the distribution of ED/ED2, I will use the estimation from this tree.
 
-#####################################################################   Figure 1   ################################################################################
+#####################################################################   Figure 2  ################################################################################
 #####################################################################              ################################################################################
 
 #onezoom_medianED <-  read.csv("/Users/alexgjl/Desktop/third_submission_to_nc/updated_fields/ed_median.csv",
 #                                                   stringsAsFactors=F, header=T)
-EQS_medianED<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/ED_median.csv",
+
+EQS_medianED<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/Faith_ED_median2.0.csv",
                         stringsAsFactors=F, header=T)
 
-Dis_ED <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/median_tree_ed.csv",
+Dis_ED <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/median_tree_ED.csv",
                    stringsAsFactors=F, header=T)
-Dis_ED2 <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/median_tree_ed2.csv",
+Dis_ED2 <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/median_tree_ED2.csv",
                     stringsAsFactors=F, header=T)
+
 
 #make distribution figrue based on previously selected clades
 library(ape)
@@ -114,7 +119,7 @@ species_in_clade$name <- sub("_ott.*", "", species_in_clade$Species)
 species_in_clade$name <- gsub("_", " ", species_in_clade$name)            
 species_in_clade$tip_ott <- as.numeric(sub(".*_ott", "", species_in_clade$Species))
 
-Dis_ED<- select(Dis_ED,Species,tree_377)
+Dis_ED<- select(Dis_ED,Species,ed)
 
 ####overlapped species:
 #Loligopsis_sp._ott0000  
@@ -122,7 +127,7 @@ Dis_ED<- select(Dis_ED,Species,tree_377)
 #Pasithoe_sp._ott0000     
 Dis_ED1 <- Dis_ED %>%
   group_by(Species) %>%
-  summarise(median_ed = median(tree_377, na.rm = TRUE))
+  summarise(median_ed = median(ed, na.rm = TRUE))
 
 species_in_clade1 <- select(species_in_clade,Species,Group)
 
@@ -204,7 +209,7 @@ test_normality_by_group <- function(df) {
 
 
 #left:Testudines,Crocodylia,Actinopterygii,CYCLOSTOMATA
-pd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/PD_median.csv",
+pd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/PD_median2.0.csv",
                     stringsAsFactors=F, header=T)
 selected_clades_all <- unique(species_in_clade_final1$Group)
 matched_rows1$ott <- matched_rows1$node_ott
@@ -219,7 +224,7 @@ species_in_clade_final1<-merge(species_in_clade_final1,Selected_PD,by = "Group",
 
 
 Clade_Biota<- Dis_ED1
-Clade_Biota$median_pd <- rep(median_PD)
+Clade_Biota$median_pd <- rep(39731227.3)
 Clade_Biota$logPD<- log10(Clade_Biota$median_pd)
 Clade_Biota$Group <- rep("Biota")
 species_in_clade_final2 <- rbind(Clade_Biota,species_in_clade_final1)
@@ -365,45 +370,115 @@ species_in_clade_final2<- unique(species_in_clade_final2)
 #dplyr::filter(n > 1)
 
 
-plots <- plot_clade_density_by_group(species_in_clade_final2)
+#plots <- plot_clade_density_by_group(species_in_clade_final2)
 
 
-plots$A
-plots$B
-plots$C
-plots$D
+#plots$A
+#plots$B
+#plots$C
+#plots$D
 
 
 #do the same analysis for ED2
 
-#######################################        supplementary figure 2     ##################################################################################################
-#############################################        figure S2     ##################################################################################################
-
-Dis_ED2$median_ed2<-Dis_ED2$tree_377
-Dis_ED2<- select(Dis_ED2,-tree_377)
+Dis_ED2$median_ed2<-Dis_ED2$ed2
+Dis_ED2<- select(Dis_ED2,-ed2)
 species_in_clade_final2_2<-merge(species_in_clade_final2,Dis_ED2,all.x = TRUE,by = "Species")
-species_in_clade_final2_2$median_ed <- species_in_clade_final2_2$median_ed2
-plots_ed2 <- plot_clade_density_by_group(species_in_clade_final2_2)
-plots_ed2$A
-plots_ed2$B
-plots_ed2$C
-plots_ed2$D
+#species_in_clade_final2_2$median_ed <- species_in_clade_final2_2$median_ed2
+#plots_ed2 <- plot_clade_density_by_group(species_in_clade_final2_2)
+#plots_ed2$A
+#plots_ed2$B
+#plots_ed2$C
+#plots_ed2$D
 
 
 nor_ed1<- test_normality_by_group(species_in_clade_final2)
 nor_ed2<- test_normality_by_group(species_in_clade_final2_2)
 
-write.csv(x = nor_ed1, file = "/Users/alexgjl/Desktop/Dated_tree_paper/normality_test_ED.csv")
-write.csv(x = nor_ed2, file = "/Users/alexgjl/Desktop/Dated_tree_paper/normality_test_ED2.csv")
-write.csv(x = species_in_clade_final2, file = "/Users/alexgjl/Desktop/Dated_tree_paper/ED_Dis_figure1.csv")
-write.csv(x = species_in_clade_final2_2, file = "/Users/alexgjl/Desktop/Dated_tree_paper/ED2_Dis_figure1.csv")
+#write.csv(x = nor_ed1, file = "/Users/alexgjl/Desktop/Dated_tree_paper/normality_test_ED.csv")
+#write.csv(x = nor_ed2, file = "/Users/alexgjl/Desktop/Dated_tree_paper/normality_test_ED2.csv")
+#write.csv(x = species_in_clade_final2, file = "/Users/alexgjl/Desktop/Dated_tree_paper/ED_Dis_figure1.csv")
+#write.csv(x = species_in_clade_final2_2, file = "/Users/alexgjl/Desktop/Dated_tree_paper/ED2_Dis_figure1.csv")
 ##previous code has been checked.
+plot_clade_density_by_group_overlay <- function(df) {
+  
+  info <- build_clade_groups(df)
+  pd_table <- info$pd_table
+  
+  global_min <- min(df$logPD, na.rm = TRUE)
+  global_max <- max(df$logPD, na.rm = TRUE)
+  
+  df2 <- df %>%
+    select(-logPD) %>%
+    left_join(pd_table, by = "Group")
+  
+  pd_table <- pd_table %>% arrange(desc(logPD))
+  df2$Group <- factor(df2$Group, levels = pd_table$Group)
+  
+  result_list <- list()
+  for (g in LETTERS[1:4]) {
+    sub_df <- df2 %>% filter(AtoG == g)
+    
+    p <- ggplot(sub_df) +
+      
+      geom_density(aes(x = log10(median_ed), fill = logPD), alpha = 0.5) +
+      
+      #add ed2 distribution
+      geom_density(aes(x = log10(median_ed2)), color = "black", linetype = "dashed", size = 0.5, alpha = 0.8) +
+      
+      facet_grid(Group ~ .) +
+      
+      theme_classic() +
+      
+      scale_fill_gradient(
+        low = "#FFCC00",
+        high = "#660066",
+        name = "logPD",
+        limits = c(global_min, global_max)
+      ) +
+      
+      labs(
+        x = "Log10 (ED or ED2) Myr",
+        y = "",
+        title = paste("Group", g)
+      ) +
+      
+      geom_vline(
+        xintercept = quantile(log10(df$median_ed), probs = 0.95, na.rm = TRUE),
+        color = "black",
+        linetype = "solid",
+        size = 0.4
+      ) +
+      
+      geom_vline(
+        xintercept = quantile(log10(df$median_ed), probs = 0.99, na.rm = TRUE),
+        color = "black",
+        linetype = "dashed",
+        size = 0.4
+      ) + 
+      theme(
+        axis.text.y = element_text(size = 9, margin = margin(r = 5)),
+        strip.text.y = element_text(size = 8),
+        plot.margin = margin(5, 25, 5, 5)
+      )
+    
+    result_list[[g]] <- p
+  }
+  
+  return(result_list)
+}
+
+colnames(species_in_clade_final2_2)
+species_in_clade_final2_2$Group[which(species_in_clade_final2_2$Group == "CYCLOSTOMATA")] <- "Cyclostomata"
+plots_combined <- plot_clade_density_by_group_overlay(species_in_clade_final2_2)
+
+plots_combined$A
+plots_combined$B
+plots_combined$C
+plots_combined$D
 
 
-
-
-
-##################################################################     Figure 2   ####################################################################################
+##################################################################     Figure 1   ####################################################################################
 
 #in this part, we use median ED value instead of a median tree (Tree_377)
 
@@ -518,7 +593,7 @@ vert4ED <- merge(nodes_with_tips, EQS_medianED1, by = "Species", all.x = TRUE)
 vert4ED <- select(vert4ED, Species, Group, median_ed)
 species_in_clade_final1 <- rbind(species_in_clade_final, vert4ED)
 
-pd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/PD_median.csv",
+pd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/PD_median2.0.csv",
                     stringsAsFactors = F, header = T)
 selected_clades_all <- unique(species_in_clade_final1$Group)
 
@@ -533,13 +608,14 @@ Selected_PD <- select(Selected_PD, Group, median_pd, logPD)
 species_in_clade_final1 <- merge(species_in_clade_final1, Selected_PD, by = "Group", all.x = TRUE) 
 
 Clade_Biota <- EQS_medianED
-Clade_Biota$median_pd <- rep(median_PD)
+Clade_Biota$median_pd <- rep(39731227.3)
 Clade_Biota$logPD <- log10(Clade_Biota$median_pd)
 Clade_Biota$Group <- rep("Biota")
+Clade_Biota<- select(Clade_Biota,-n_values)
 species_in_clade_final2 <- rbind(Clade_Biota, species_in_clade_final1)
 species_in_clade_final2 <- unique(species_in_clade_final2)
 
-EQS_medianED2 <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/ED2_median.csv",
+EQS_medianED2 <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/ED2_median2.0.csv",
                           stringsAsFactors = F, header = T)
 EQS_medianED2$median_ed2 <- EQS_medianED2$median_ed
 EQS_medianED2 <- select(EQS_medianED2, Species, median_ed2)
@@ -570,11 +646,19 @@ compare_ED <- function(df) {
 # ==============================================================================
 # 1. Hypergeometric Test for Enrichment / Depletion
 # ==============================================================================
+# 1. Hypergeometric Test for Enrichment (One-tailed test for high-ED species)
+# ==============================================================================
+# ==============================================================================
+# 1. Hypergeometric Test with Bonferroni Correction (One-tailed test)
+# ==============================================================================
+# ==============================================================================
+# 1. Hypergeometric Test with Bonferroni Correction (One-tailed test)
+# ==============================================================================
 analyze_hypergeometric_enrichment <- function(df, EQS_medianED1) {
   EQS_medianED1 <- EQS_medianED1[!is.na(EQS_medianED1$median_ed), ]
-  N <- nrow(EQS_medianED1) # 
+  N <- nrow(EQS_medianED1) 
   threshold_99 <- quantile(EQS_medianED1$median_ed, probs = 0.99, na.rm = TRUE)
-  K <- sum(EQS_medianED1$median_ed >= threshold_99) 
+  K <- sum(EQS_medianED1$median_ed >= threshold_99) #
   
   summary_df <- df %>%
     group_by(Group) %>%
@@ -587,20 +671,23 @@ analyze_hypergeometric_enrichment <- function(df, EQS_medianED1) {
   result_df <- summary_df %>%
     rowwise() %>%
     mutate(
-      # phyper(k - 1, K, N - K, n, lower.tail = FALSE)
-      p_upper = phyper(num_top_99 - 1, K, N - K, num_species, lower.tail = FALSE),
-
-      p_lower = phyper(num_top_99, K, N - K, num_species, lower.tail = TRUE),
+      
+      p_upper = phyper(num_top_99 - 1, K, N - K, num_species, lower.tail = FALSE)
+    ) %>%
+    ungroup() %>%
+    mutate(
+     
+      p_adj = p.adjust(p_upper, method = "bonferroni"),
+      
+      
       sig_label = case_when(
-        p_lower < 0.025 ~ "*-",
-        p_upper < 0.025 ~ "*+",
+        p_adj < 0.05 ~ "*+",
         TRUE ~ ""
       )
-    ) %>%
-    ungroup()
+    )
+  
   return(result_df)
 }
-
 build_clade_groups_fig2 <- function(df) {
   pd_table <- df %>%
     group_by(Group) %>%
@@ -836,6 +923,8 @@ p_merged <- ggplot() +
 print(p_merged)
 
 
+
+
 ####Next: make EDGE & EDGE2 plot
 #select Species from IUCN, select specific value from 1000 Jackknife analysis, get a list of name
 #1. Estimate EDGE values
@@ -847,7 +936,7 @@ ott_name <- select(leaves_table, ott,name)
 iucn<- merge(iucn,ott_name,by = "ott",all.x = TRUE)
 iucn<-select(iucn,name,status_code)
 iucn$name <- gsub("_", "", iucn$name)
-EQS_medianED<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/ED_median.csv",
+EQS_medianED<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/Faith_ED_median2.0.csv",
                         stringsAsFactors=F, header=T)
 
 EQS_medianED <- EQS_medianED %>%
@@ -876,7 +965,7 @@ Evaluated_Species_top100 <- Evaluated_Species %>%
   arrange(desc(EDGE)) %>%
   slice_head(n = 100)
 
-EQS_medianED<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/ED_median.csv",
+EQS_medianED<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/Faith_ED_median2.0.csv",
                         stringsAsFactors=F, header=T)
 
 EQS_medianED_getname <- EQS_medianED %>%
@@ -893,35 +982,13 @@ Evaluated_Species_top100<- select(Evaluated_Species_top100,Species,EDGE,median_e
 Evaluated_Species_top100 <- Evaluated_Species_top100 %>%
   arrange(desc(EDGE)) %>%
   slice_head(n = 100)
-write.csv(x = Evaluated_Species_top100, file = "/Users/alexgjl/Desktop/Dated_tree_paper/top100_EDGE_Species.csv")
 
-
-
-
-
-IUCN_evaluated_ED_vals<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/IUCN_evaluated_species_ED.csv",
-                                  stringsAsFactors=F, header=T)
-
-top20_edge_species <- Evaluated_Species_top100[1:20, ]
-
-top20_edge_vals <- IUCN_evaluated_ED_vals[
-  match(top20_edge_species$Species, IUCN_evaluated_ED_vals$Species),
-]
-
-#rm(IUCN_evaluated_ED_vals)
-
-top20_edge_vals <- top20_edge_vals %>%
-  separate(Species, into = c("name", "ott"), sep = "_ott") %>%
-  mutate(
-    name = gsub("_", " ", name),
-    ott = as.numeric(ott)
-  )
-intersect(top20_edge2_vals$name, top20_edge_vals$name)
+write.csv(x = Evaluated_Species_top100, file = "/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/top100_EDGE_Species2.0.csv")
 
 
 
 #get top100 edge2
-median_edge2<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/EDGE2_median.csv",
+median_edge2<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/EDGE2_median2.0.csv",
                         stringsAsFactors=F, header=T)
 median_edge2 <- median_edge2 %>%
   mutate(
@@ -951,7 +1018,7 @@ iucn_ranked_edge2_top100_1 <- iucn_ranked_edge2_top100_1 %>%
   arrange(desc(median_edge2)) %>%
   slice_head(n = 100)
 #this csv will be used to extract values in python
-write.csv(x = iucn_ranked_edge2_top100_1, file = "/Users/alexgjl/Desktop/Dated_tree_paper/top100_EDGE2_Species.csv")
+write.csv(x = iucn_ranked_edge2_top100_1, file = "/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/top100_EDGE2_Species.csv")
 
 
 
@@ -962,24 +1029,14 @@ write.csv(x = iucn_ranked_edge2_top100_1, file = "/Users/alexgjl/Desktop/Dated_t
 
 
 
-###get top20 values
-top100_ed_vals<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/top100_species_ED.csv",
-                          stringsAsFactors=F, header=T)
-top100_ed2_vals<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/top100_species_ED2.csv",
+
+top20_edge_vals<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/top20_EDGE_species_ED_1000trees2.0.csv",
                            stringsAsFactors=F, header=T)
-#Evaluated_Species_top100
-#iucn_ranked_edge2_top100
-top20_edge_species <- Evaluated_Species_top100[1:20, ]
-top20_edge2_species <- iucn_ranked_edge2_top100[1:20, ]
+top20_edge2_vals<- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/top20_EDGE2_species_ED2_1000trees2.0.csv",
+                           stringsAsFactors=F, header=T)
 
 
-top20_edge_vals <- top100_ed_vals[
-  match(top20_edge_species$Species, top100_ed_vals$Species),
-]
-
-top20_edge2_vals <- top100_ed2_vals[
-  match(top20_edge2_species$Species, top100_ed2_vals$Species),
-]
+#rm(IUCN_evaluated_ED_vals)
 
 top20_edge_vals <- top20_edge_vals %>%
   separate(Species, into = c("name", "ott"), sep = "_ott") %>%
@@ -987,6 +1044,7 @@ top20_edge_vals <- top20_edge_vals %>%
     name = gsub("_", " ", name),
     ott = as.numeric(ott)
   )
+
 top20_edge2_vals <- top20_edge2_vals %>%
   separate(Species, into = c("name", "ott"), sep = "_ott") %>%
   mutate(
@@ -994,21 +1052,14 @@ top20_edge2_vals <- top20_edge2_vals %>%
     ott = as.numeric(ott)
   )
 
-#top20_edge_vals have 1003 columns, 3 extras are status_code, name and ott
-write.csv(x = top20_edge2_vals, file = "/Users/alexgjl/Desktop/Dated_tree_paper/top20_EDGE2_values.csv")
-write.csv(x = top20_edge_vals, file = "/Users/alexgjl/Desktop/Dated_tree_paper/top20_EDGE_values.csv")
-
-#Get top20 EDGE values
-
-###################################################EDGE FIG################################################
-
-
-top20_edge_vals <-  read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/top20_EDGE_values.csv",
+top20_edge_vals_old <-  read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/top20_EDGE_values.csv",
                              stringsAsFactors=F, header=T)
-top20_edge2_vals <-  read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/top20_EDGE2_values.csv",
+top20_edge2_vals_old <-  read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/top20_EDGE2_values.csv",
                               stringsAsFactors=F, header=T)
 
-
+intersect(top20_edge_vals_old$name,top20_edge_vals$name)
+intersect(top20_edge2_vals_old$name,top20_edge2_vals$name)
+setdiff(top20_edge2_vals_old$name, top20_edge2_vals$name)
 
 
 top20_edge_vals$Group <- c("Vertebrata", "Invertebrata","Invertebrata","Plantae","Invertebrata",
@@ -1019,28 +1070,25 @@ top20_edge_vals$Group <- c("Vertebrata", "Invertebrata","Invertebrata","Plantae"
                            "Vertebrata","Invertebrata","Plantae","Plantae")
 
 
-top20_edge2_vals$Group <-  c("Vertebrata", "Invertebrata","Invertebrata","Plantae","Invertebrata",
-                             "Invertebrata","Plantae","Plantae","Plantae","Vertebrata",
-                             "Invertebrata","Invertebrata","Invertebrata","Invertebrata","Plantae",
-                             "Plantae","Invertebrata","Plantae","Invertebrata","Vertebrata")
+top20_edge2_vals$Group <-  c("Vertebrata","Invertebrata","Invertebrata","Plantae",
+                             "Invertebrata","Plantae","Invertebrata","Plantae","Vertebrata",
+                             "Plantae","Invertebrata","Invertebrata","Plantae","Plantae","Vertebrata",
+                             "Vertebrata","Invertebrata","Invertebrata","Plantae","Invertebrata")
 
 
+top20_edge2_vals$name[which(top20_edge2_vals$name == "Latimeria chalumnae sp.")] <- "Latimeria chalumnae"
+top20_edge2_vals$name[which(top20_edge2_vals$name == "Latimeria menadoensis sp.")] <- "Latimeria menadoensis"
+top20_edge_vals$name[which(top20_edge2_vals$name == "Latimeria chalumnae sp.")] <- "Latimeria chalumnae"
 
-top20_edge_vals <- select(top20_edge_vals,-X,-ott)
 
-top20_edge2_vals <- select(top20_edge2_vals,-X,-ott)
-top20_edge_vals <- top20_edge_vals[, c(
-  1,                              
-  (ncol(top20_edge_vals)-1):ncol(top20_edge_vals),          
-  2:(ncol(top20_edge_vals)-2)                  
-)]
+top20_edge_vals <- select(top20_edge_vals,-ott)
+top20_edge2_vals <- select(top20_edge2_vals,-ott)
 
-top20_edge2_vals <- top20_edge2_vals[, - (ncol(top20_edge2_vals) - 2)]
 
 
 edge_top20_l <- pivot_longer(
   top20_edge_vals,
-  cols = 4:1003,
+  cols = 2:1001,
   names_to = "tree",
   values_to = "ED"
 )
@@ -1058,40 +1106,86 @@ edge2_top20_l$Group <- factor(edge2_top20_l$Group,levels = c("Plantae","Inverteb
 edge_top20_l<- select(edge_top20_l,name,Group,ED)
 edge2_top20_l<- select(edge2_top20_l,name,Group,ED2)
 
-edge_top20_l$name <- factor(edge_top20_l$name,levels = c( "Vandiemenia ratkowskiana" ,"Podadenia sapida","Mictocaris halope" ,"Latonia nigriventer",
-                                                          "Speleoperipatus spelaeus","Dubautia microcephala","Lancaris kumariae","Syncaris pacifica","Acostaea rivoli",
-                                                          "Engaeus spinicaudatus" ,"Anoxypristis cuspidata","Dubautia imbricata" ,"Cycas chamaoensis","Geothallus tuberosus",
-                                                          "Eostemmiulus caecus",
-                                                          "Nanocopia minuta","Mankyua chejuensis" ,"Antrisocopia prehensilis",
-                                                          "Helioseris cucullata","Latimeria chalumnae sp."))
-
-edge2_top20_l$name <- factor(edge2_top20_l$name,levels = c(  "Nematogenys inermis","Aneuretus simoni","Medusagyne oppositifolia","Mictocaris halope","Vandiemenia ratkowskiana",
-                                                             "Latonia nigriventer",
-                                                             "Latimeria menadoensis sp.",
-                                                             "Dubautia microcephala" ,"Dubautia imbricata","Engaeus spinicaudatus",
-                                                             "Syncaris pacifica",
-                                                             "Anoxypristis cuspidata","Cycas chamaoensis",
-                                                             "Geothallus tuberosus","Eostemmiulus caecus",
-                                                             "Nanocopia minuta", "Mankyua chejuensis","Antrisocopia prehensilis","Helioseris cucullata",
-                                                             "Latimeria chalumnae sp."))
+edge_top20_l$name[which(edge_top20_l$name == "Latimeria chalumnae sp.")] <- "Latimeria chalumnae"
+edge2_top20_l$name[which(edge2_top20_l$name == "Latimeria chalumnae sp.")] <- "Latimeria chalumnae"
+edge2_top20_l$name[which(edge2_top20_l$name == "Latimeria menadoensis sp.")] <- "Latimeria menadoensis"
 
 
 
-
-Box_EDGE <- ggplot(edge_top20_l, aes(y = name, x = ED,fill = Group)) + 
-  geom_boxplot(alpha = 0.6)+theme_classic()+xlim(0,500)+ theme(text = element_text(size = 15))+labs(x="ED (Myr)",y="")+
-  scale_fill_manual(values = c(Plantae= "grey",Vertebrata = "#ea9c9d",
-                               Invertebrata = "#4d97cd"))
+common_species <-intersect(top20_edge_vals$name,top20_edge2_vals$name)
 
 
+levels_edge <- c(
+  "Vandiemenia ratkowskiana", "Podadenia sapida", "Mictocaris halope", "Latonia nigriventer",
+  "Speleoperipatus spelaeus", "Dubautia microcephala", "Lancaris kumariae", "Syncaris pacifica", "Acostaea rivoli",
+  "Engaeus spinicaudatus", "Anoxypristis cuspidata", "Dubautia imbricata", "Cycas chamaoensis", "Geothallus tuberosus",
+  "Eostemmiulus caecus", "Nanocopia minuta", "Mankyua chejuensis", "Antrisocopia prehensilis",
+  "Helioseris cucullata", "Latimeria chalumnae"
+)
 
-Box_EDGE2 <- ggplot(edge2_top20_l, aes(y = name, x = ED2,fill = Group)) + 
-  geom_boxplot(alpha = 0.6)+theme_classic()+xlim(0,500)+ theme(text = element_text(size = 15))+labs(x="ED2",y="")+
-  scale_fill_manual(values = c(Plantae= "grey",Vertebrata = "#ea9c9d",
-                               Invertebrata = "#4d97cd"))
+levels_edge2 <- c("Leucopatus anophthalmus","Medusagyne oppositifolia","Aneuretus simoni","Mictocaris halope",
+                  "Latimeria menadoensis","Latonia nigriventer","Vandiemenia ratkowskiana",
+"Dubautia microcephala","Syncaris pacifica","Engaeus spinicaudatus","Dubautia imbricata",
+"Anoxypristis cuspidata","Cycas chamaoensis","Eostemmiulus caecus","Geothallus tuberosus",
+  "Nanocopia minuta", "Mankyua chejuensis", "Antrisocopia prehensilis", "Helioseris cucullata", "Latimeria chalumnae"
+)
+
+
+format_species_name <- function(names_vec) {
+  sapply(names_vec, function(x) {
+    if (x %in% common_species) {
+      paste0("***", x, "***") # 粗斜体 (Bold + Italic)
+    } else {
+      paste0("*", x, "*")     # 仅斜体 (Italic)
+    }
+  })
+}
+library(ggtext)
+
+edge_top20_l$name_formatted <- format_species_name(as.character(edge_top20_l$name))
+edge_top20_l$name_formatted <- factor(edge_top20_l$name_formatted, levels = format_species_name(levels_edge))
+
+edge2_top20_l$name_formatted <- format_species_name(as.character(edge2_top20_l$name))
+edge2_top20_l$name_formatted <- factor(edge2_top20_l$name_formatted, levels = format_species_name(levels_edge2))
+
+
+
+
+# Box_EDGE
+Box_EDGE <- ggplot(edge_top20_l, aes(y = name_formatted, x = ED, fill = Group)) +
+  geom_boxplot(alpha = 0.6) +
+  theme_classic() +
+  xlim(0, 500) +
+  theme(
+    text = element_text(size = 15),
+    axis.text.y = element_markdown(size = 12) 
+  ) +
+  labs(x = "ED (Myr)", y = "") +
+  scale_fill_manual(values = c(Plantae = "grey", Vertebrata = "#ea9c9d", Invertebrata = "#4d97cd"))
+
+# Box_EDGE2
+Box_EDGE2 <- ggplot(edge2_top20_l, aes(y = name_formatted, x = ED2, fill = Group)) +
+  geom_boxplot(alpha = 0.6) +
+  theme_classic() +
+  xlim(0, 500) +
+  theme(
+    text = element_text(size = 15),
+    axis.text.y = element_markdown(size = 12) 
+  ) +
+  labs(x = "ED2", y = "") +
+  scale_fill_manual(values = c(Plantae = "grey", Vertebrata = "#ea9c9d", Invertebrata = "#4d97cd"))
+
 
 Box_EDGE
 Box_EDGE2
+
+
+
+
+
+
+
+
 #Anoxypristis cuspidata: Henri Farrugio, Jean Marin, CC BY 4.0
 #Scott Loarie: Syncaris pacifica, public domain
 #Acostaea rivolii: , Deshayes, CC0
@@ -1461,14 +1555,16 @@ ggplot(ED_long, aes(x = log10(ED), group = tree)) +
 
 
 
-#########make tabel 1###############
 
 
-pd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/PD_median.csv",
+
+#######################################################################################################################################
+######################################################make tabel 1##############################################################################
+pd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/PD_median2.0.csv",
                     stringsAsFactors=F, header=T)
-epd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/ePD_median.csv",
+epd_vals <- read.csv("/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/ePD_median2.0.csv",
                      stringsAsFactors=F, header=T)
-epd_vals$threatened_pd <- epd_vals$median_pd
+epd_vals$threatened_pd <- epd_vals$median_epd
 epd_vals<- select(epd_vals,ott,threatened_pd)
 PD_and_epd<- merge(pd_vals,epd_vals,by = "ott",all.x = TRUE)
 get_nodename<- select(nodes_table, ott,name)
@@ -1532,6 +1628,12 @@ Evaluated_proportion <- df %>%
     prop_threatened = threatened_n / total_species
   )
 
+###check:
+
+
+
+
+
 Evaluated_proportion$Group[which(Evaluated_proportion$Group == "CYCLOSTOMATA")] <- "Cyclostomata"
 named_PD_and_epd1$Group <- named_PD_and_epd1$name
 named_PD_and_epd3 <- merge(named_PD_and_epd1,Evaluated_proportion,by = "Group",all.x = TRUE)
@@ -1583,8 +1685,10 @@ named_PD_and_epd3$prop_threatened_PD <- round(
   named_PD_and_epd3$prop_threatened_PD,
   2
 )
+named_PD_and_epd3
 
-write.csv(x = named_PD_and_epd3, file = "/Users/alexgjl/Desktop/Dated_tree_paper/Table1.csv")
+
+write.csv(x = named_PD_and_epd3, file = "/Users/alexgjl/Desktop/Dated_tree_paper/updated_results/Table1.csv")
 
 
 

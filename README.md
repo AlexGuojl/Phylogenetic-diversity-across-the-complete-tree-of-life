@@ -1,3 +1,4 @@
+#The codes required for estimate ED, ED2, EDGE, EDGE2, PD and GBF PD indicator across 1000 trees were deposited at Phylogenetic-diversity-across-the-complete-tree-of-life/estimate_across_1000_trees.
 # Evolutionary Distinctiveness and Extinction Risk Pipeline 
 This repository contains the R code for calculating and visualizing Evolutionary Distinctiveness (ED/ED2), Evolutionary Distinct and Globally Endangered (EDGE/EDGE2) scores, and Expected Phylogenetic Diversity loss (ePD) at the scale of all life.
 

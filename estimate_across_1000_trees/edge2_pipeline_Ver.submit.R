@@ -10,6 +10,13 @@
 # ePD includes the clade stem branch.
 #
 # submit3.0 fixes (2026-12-26):
+# ------------------------------------------------------------------
+# COPY B (of 12): trees 86-170 (85 trees).
+# Flat outputs: /Volumes/PortableSSD/updated_seed_results2.0/
+#   86_170_tree_ePD_2.0.csv, 86_170_tree_pd_2.0.csv,
+#   86_170_tree_ed2_2.0.csv, 86_170_tree_edge2_2.0.csv,
+#   86_170_tree_ed_2.0.csv
+# ------------------------------------------------------------------
 #   1. Fixed the `for (t in 1:2))` syntax error and run all 1000 trees.
 #   2. Trees are processed and written in the same 12 batches as the
 #      existing submit2.0 result files (<lo>_<hi>, e.g. 1_85, 86_171, ...).
@@ -409,28 +416,14 @@ EDGE_PD_combined <- function(tree, sp.pext) {
 # 6. Batch setup
 # ============================================================
 
-output_root <- Sys.getenv(
-  "EDGE2_OUTPUT_ROOT",
-  unset = "/Volumes/PortableSSD/updated_seed_results"
-)
+output_root <- "/Volumes/PortableSSD/updated_seed_results2.0"
 
 n_trees <- length(tree_files)
 
 # Same 12 batch boundaries as the existing submit2.0 batch files, so that
 # calculate_median.R (expects <lo>_<hi>_tree_*.csv with columns
 # tree_1..tree_1000) works on the new results without modification.
-if (n_trees == 1000L) {
-  batch_ranges <- list(
-    c(1, 85), c(86, 171), c(172, 257), c(258, 343),
-    c(344, 429), c(430, 515), c(516, 601), c(602, 687),
-    c(688, 773), c(774, 859), c(860, 945), c(946, 1000)
-  )
-} else {
-  batch_ranges <- lapply(
-    split(seq_len(n_trees), ceiling(seq_len(n_trees) / 86)),
-    range
-  )
-}
+batch_ranges <- list(c(1L, 1000L))  # copy B: trees 86-170
 
 # Optional CLI: select batches, e.g. `Rscript script.R 1 3` -> batches 1 and 3
 args <- commandArgs(trailingOnly = TRUE)
@@ -448,13 +441,11 @@ if (length(args) > 0) {
   batch_sel <- seq_along(batch_ranges)
 }
 
-for (d in c("ED2", "EDGE2", "Faith_ED", "PD", "ePD")) {
-  dir.create(
-    file.path(output_root, d),
-    recursive = TRUE,
-    showWarnings = FALSE
-  )
-}
+dir.create(
+  output_root,
+  recursive = TRUE,
+  showWarnings = FALSE
+)
 
 
 # ============================================================
@@ -853,7 +844,7 @@ for (b in batch_sel) {
   write.csv(
     x = df_epd_final,
     file = file.path(
-      output_root, "ePD",
+      output_root,
       sprintf("%d_%d_tree_ePD_2.0.csv", lo, hi)
     ),
     row.names = FALSE
@@ -862,7 +853,7 @@ for (b in batch_sel) {
   write.csv(
     x = df_pd_final,
     file = file.path(
-      output_root, "PD",
+      output_root,
       sprintf("%d_%d_tree_pd_2.0.csv", lo, hi)
     ),
     row.names = FALSE
@@ -871,7 +862,7 @@ for (b in batch_sel) {
   write.csv(
     x = df_ed_final,
     file = file.path(
-      output_root, "ED2",
+      output_root,
       sprintf("%d_%d_tree_ed2_2.0.csv", lo, hi)
     ),
     row.names = FALSE
@@ -880,7 +871,7 @@ for (b in batch_sel) {
   write.csv(
     x = df_edge_final,
     file = file.path(
-      output_root, "EDGE2",
+      output_root,
       sprintf("%d_%d_tree_edge2_2.0.csv", lo, hi)
     ),
     row.names = FALSE
@@ -889,7 +880,7 @@ for (b in batch_sel) {
   write.csv(
     x = df_faith_ed_final,
     file = file.path(
-      output_root, "Faith_ED",
+      output_root,
       sprintf("%d_%d_tree_ed_2.0.csv", lo, hi)
     ),
     row.names = FALSE

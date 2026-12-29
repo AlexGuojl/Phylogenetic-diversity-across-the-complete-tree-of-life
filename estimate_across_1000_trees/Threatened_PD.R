@@ -1,74 +1,69 @@
-##threatened PD:
+##threatened PD (2026-2 IUCN; tip.label <-> iucn$leaf_label matching)
+
+## 2026-2 update:
+##   - IUCN table: /Volumes/PortableSSD/updated_IUCN/tree_species_iucn_2026_2.csv
+##     (one row per leaf_label, status_code already disambiguated, no "|" values)
+##   - tips are matched by tree$tip.label == iucn$leaf_label (leaf labels only;
+##     leaf OTT is NOT used - it can be 0000)
+##   - target clades: ALL named clades whose tree$node.label has the format
+##     "<name>_ott<digits>" (e.g. "Bacteria_ott844192", "Candidimonas_ott673147").
+##     mrcaott... / mrcaimp / mrcapoly labels are NOT target clades.
+##     The union of these labels across the 1000 trees is used as rows; a clade
+##     absent (or collapsed after EX/EW removal) in a given tree stays NA there.
+##     Row names keep the full node label (name + _ott), e.g. "Candidimonas_ott673147".
+##   - outputs: /Volumes/PortableSSD/updated_seed_results2.0/threatened_PD.csv
+##              /Volumes/PortableSSD/updated_seed_results2.0/threatened_PD_worse.csv
 
 ##1000 trees are stored in the following path:_____________
 
 ##For each complete tree:
    # delete "EX","EW" species
-   #calculate PD for "Testudines","Amphibia","Crocodylidae","Lepidosauria","Actinopterygii","Mammalia","Aves"
+   #calculate PD for every named clade ("<name>_ott<digits>" node labels)
 
     #find all threatened species
-      #threatened_ott <- iucn$ott[
-       # iucn$status_code %in%
-        #  c("VU", "EN", "CR", "RE")]
-      #remove_labels <- sub_tree$tip.label[sub_tree$tip.ott %in% threatened_ott] 
-    #calculate remaining_PD using tree that removed all threatened species only for "Testudines","Amphibia","Crocodylidae","Lepidosauria","Actinopterygii","Mammalia","Aves"
+      #threatened_label <- iucn$leaf_label[
+      #  iucn$status_code %in%
+      #    c("VU", "EN", "CR", "RE")]
+      #remove_labels <- tree$tip.label[tree$tip.label %in% threatened_label]
+    #calculate remaining_PD using tree that removed all threatened species for every named clade
     #calculate threatened PD by PD-remaining_PD
-
 
     #find all threatened species in a worse circumstance
       #threatened_status_w <- c("VU",  "EN",  "CR",  "RE",  "DD")
-      #threatened_ott_w <- iucn$ott[iucn$status_code %in% threatened_status_w]
-      #missing_ott <- sub_tree$tip.ott[!(sub_tree$tip.ott %in% iucn$ott)]
-      #remove_ott_w <- unique(c(threatened_ott_w, missing_ott))
-      #calculate remaining_PD_W using tree that removed all threatened species (worse) only for "Testudines","Amphibia","Crocodylidae","Lepidosauria","Actinopterygii","Mammalia","Aves"
+      #threatened_label_w <- iucn$leaf_label[iucn$status_code %in% threatened_status_w]
+      #missing_label <- tree$tip.label[!(tree$tip.label %in% iucn$leaf_label)]
+      #remove_label_w <- unique(c(threatened_label_w, missing_label))
+      #calculate remaining_PD_W using tree that removed all threatened species (worse) for every named clade
       #calculate threatened PD by PD-remaining_PD_W
 
-#store the result in 2 dataframes: each tree has 7 threatened_pd and 7 threatened_pd_w
+#store the result in 2 dataframes: each tree has threatened_pd and threatened_pd_w for every named clade
 #all the pd contain the branch connect the parent node to its closest ancestor
 
 
 library(ape)
 library(dplyr)
+library(data.table)
+library(matrixStats)
 
 
 ############################################################
-# Load IUCN
+# Load IUCN (2026-2, matched table: leaf_label + status_code)
 ############################################################
 
 iucn <- read.csv(
-  "/Users/alexgjl/dated-complete-tree/config/latest_iucn_2025.csv",
+  "/Volumes/PortableSSD/updated_IUCN/tree_species_iucn_2026_2.csv",
   stringsAsFactors = FALSE
-)
-
-
-leaves_table <- read.csv(
-  "/Users/alexgjl/Desktop/third_submission_to_nc/updated_fields/updated_ordered_leaves_3.0.csv",
-  stringsAsFactors = FALSE
-)
-
-
-ott_name <- select(
-  leaves_table,
-  ott,
-  name
-)
-
-
-iucn <- merge(
-  iucn,
-  ott_name,
-  by="ott",
-  all.x=TRUE
 )
 
 
 iucn <- select(
   iucn,
-  ott,
-  name,
+  leaf_label,
   status_code
 )
 
+
+stopifnot(nrow(iucn) > 0L, !anyDuplicated(iucn$leaf_label))
 
 
 ############################################################
@@ -82,13 +77,17 @@ tree_files <- list.files(
   full.names=TRUE
 )
 
+n_trees <- 1000L
+stopifnot(length(tree_files) >= n_trees)
 
 
 ############################################################
-# target clades
+# target clades: all named clades, node.label matching "<name>_ott<digits>"
 ############################################################
 
-
+# Regex for named/confirmed clades (e.g. "Bacteria_ott844192").
+# It excludes "mrcaott50ott3311", "mrcaott1000029ott1000039", "mrcaimp", "mrcapoly".
+named_clade_pattern <- "_ott[0-9]+$"
 
 
 ############################################################
@@ -140,35 +139,61 @@ calc_PD_all_nodes <- function(tree, remove_tips=NULL){
 ############################################################
 # storage
 ############################################################
-df_threatened_PD <- matrix(NA,  nrow=length(target_clades), ncol=1000,
-  dimnames=list(target_clades,NULL))
-df_threatened_PD_w <- df_threatened_PD
+
+# The union of named-clade labels is built tree by tree (before EX/EW removal),
+# so the matrices are preallocated and grown only if more labels appear.
+all_clades <- character(0)
+initial_cap <- 130000L
+df_threatened_PD <- matrix(NA_real_, nrow=initial_cap, ncol=n_trees)
+df_threatened_PD_w <- matrix(NA_real_, nrow=initial_cap, ncol=n_trees)
+
+grow_storage <- function(needed_rows){
+  if(needed_rows <= nrow(df_threatened_PD)) return(invisible(NULL))
+  new_cap <- max(needed_rows, ceiling(nrow(df_threatened_PD) * 1.1))
+  add <- new_cap - nrow(df_threatened_PD)
+  df_threatened_PD <<- rbind(
+    df_threatened_PD,
+    matrix(NA_real_, nrow=add, ncol=n_trees)
+  )
+  df_threatened_PD_w <<- rbind(
+    df_threatened_PD_w,
+    matrix(NA_real_, nrow=add, ncol=n_trees)
+  )
+  invisible(NULL)
+}
 
 ############################################################
 # main loop
 ############################################################
-for(t in 1:1000){
+for(t in seq_len(n_trees)){
   cat("Tree:",t,"\n")
   tree <- read.tree(
     tree_files[t]
   )
+
   ################################################
-  # OTT
+  # collect named clades (name + _ott<digits>) from raw node.label
   ################################################
-  tree$tip.ott <- as.numeric(
-    sub(".*_ott([0-9]+)$",
-      "\\1",tree$tip.label))
+  raw_labels <- tree$node.label
+  is_named_raw <- !is.na(raw_labels) &
+    grepl(named_clade_pattern, raw_labels)
+  raw_named <- raw_labels[is_named_raw]
+  new_clades <- unique(raw_named[!(raw_named %in% all_clades)])
+  if(length(new_clades) > 0L){
+    all_clades <- c(all_clades, new_clades)
+    grow_storage(length(all_clades))
+  }
+
   ################################################
-  # remove EX EW
+  # remove EX EW (tip.label matched to iucn$leaf_label)
   ################################################
   drop <- tree$tip.label[
-    tree$tip.ott %in%  iucn$ott[iucn$status_code %in%
+    tree$tip.label %in% iucn$leaf_label[iucn$status_code %in%
           c("EX","EW")]]
   
   if(length(drop)>0){
     tree <- drop.tip(tree,  drop,
       collapse.singles=TRUE)}
-  tree$tip.ott <- as.numeric(sub(".*_ott([0-9]+)$", "\\1",  tree$tip.label))
   
   ################################################
   # PD all nodes
@@ -178,7 +203,7 @@ for(t in 1:1000){
   ################################################
   # threatened
   ################################################
-  threatened_ott <- iucn$ott[
+  threatened_label <- iucn$leaf_label[
     iucn$status_code %in%
       c(
         "VU",
@@ -189,8 +214,8 @@ for(t in 1:1000){
   ]
 
   remove_tips <- which(
-    tree$tip.ott %in%
-      threatened_ott
+    tree$tip.label %in%
+      threatened_label
   )
   
   PD_remaining <- calc_PD_all_nodes(
@@ -204,19 +229,19 @@ for(t in 1:1000){
   # worse
   ################################################
 
-  threatened_ott_w <- iucn$ott[
+  threatened_label_w <- iucn$leaf_label[
     iucn$status_code %in%
       c("VU", "EN", "CR", "RE", "DD")]
-  missing_ott <- tree$tip.ott[
-    !(tree$tip.ott %in% iucn$ott)
+  missing_label <- tree$tip.label[
+    !(tree$tip.label %in% iucn$leaf_label)
   ]
   
   remove_tips_w <- which(
-    tree$tip.ott %in%
+    tree$tip.label %in%
       unique(
         c(
-          threatened_ott_w,
-          missing_ott
+          threatened_label_w,
+          missing_label
         )
       )
   )
@@ -229,32 +254,25 @@ for(t in 1:1000){
   Threat_PD_w <- PD_all-PD_remaining_w
 
   ################################################
-  # extract seven nodes
+  # extract all named clade nodes present in this tree
+  # (node.label format "<name>_ott<digits>"; mrcaott.../mrcaimp/mrcapoly excluded)
   ################################################
-  node_names <- sub(
-    "_ott[0-9]+$",
-    "",
-    tree$node.label
-  )
-  
-  
-  
-  for(clade in target_clades){
-    id <- which(
-      node_names==clade
-    )
-    if(length(id)==1){
-      node <- Ntip(tree)+id
-      df_threatened_PD[
-        clade,t
-      ] <-
-        Threat_PD[node]
-      df_threatened_PD_w[
-        clade,t
-      ] <-
-        Threat_PD_w[node]
-    }
+  node_labels <- tree$node.label
+  is_named <- !is.na(node_labels) &
+    grepl(named_clade_pattern, node_labels)
+  present_clades <- node_labels[is_named]
+  node_ids <- Ntip(tree) + which(is_named)
+
+  if(anyDuplicated(present_clades)){
+    stop("duplicated named clade node.label in tree ", t)
   }
+  rows <- match(present_clades, all_clades)
+  if(anyNA(rows)){
+    stop("named clade not found in target clade list in tree ", t)
+  }
+
+  df_threatened_PD[rows, t] <- Threat_PD[node_ids]
+  df_threatened_PD_w[rows, t] <- Threat_PD_w[node_ids]
 
   rm(tree)
   gc()
@@ -263,51 +281,47 @@ for(t in 1:1000){
 
 
 ############################################################
-# dataframe
+# dataframe / output
 ############################################################
 
+n_clades <- length(all_clades)
+cat("Named clades (union across", n_trees, "trees):", n_clades, "\n")
 
-df_threatened_PD <-
-  as.data.frame(df_threatened_PD)
+ord <- order(all_clades)
+clade_names <- all_clades[ord]
+out_dir <- "/Volumes/PortableSSD/updated_seed_results2.0"
 
-df_threatened_PD_w <-
-  as.data.frame(df_threatened_PD_w)
+write_result <- function(mat, out_file){
+  mat <- mat[ord, , drop=FALSE]
+  colnames(mat) <- paste0("tree_", seq_len(n_trees))
 
-colnames(df_threatened_PD) <-
-  paste0(
-    "tree_",
-    1:1000
-  )
+  med <- rowMedians(mat, na.rm=TRUE)
+  med[is.nan(med)] <- NA_real_
 
-colnames(df_threatened_PD_w) <-
-  paste0(
-    "tree_",
-    1:1000
-  )
+  cat(basename(out_file), ":",
+      nrow(mat), "clades x", ncol(mat), "trees;",
+      "NA cells:", sum(is.na(mat)), ";",
+      "all-NA clades:", sum(rowSums(!is.na(mat)) == 0L), "\n")
 
+  dt <- data.table(clade=clade_names)
+  dt <- cbind(dt, as.data.table(mat))
+  setnames(dt, c("", colnames(mat)))
+  dt[, median := med]
 
+  fwrite(dt, out_file, quote=TRUE, na="NA")
+  invisible(NULL)
+}
 
-#calculate median value
-df_threatened_PD$median <- apply(
-  df_threatened_PD, 1,  median,  na.rm = TRUE)
-
-df_threatened_PD_w$median <- apply(
-  df_threatened_PD_w, 1,  median,  na.rm = TRUE)
-
-write.csv(
+write_result(
   df_threatened_PD,
-  "/Users/alexgjl/Desktop/Dated_tree_paper/threatened_PD.csv"
+  file.path(out_dir, "threatened_PD.csv")
 )
+rm(df_threatened_PD)
+gc()
 
-write.csv(
+write_result(
   df_threatened_PD_w,
-  "/Users/alexgjl/Desktop/Dated_tree_paper/threatened_PD_worse.csv"
+  file.path(out_dir, "threatened_PD_worse.csv")
 )
-
-
-
-t_med<-select(df_threatened_PD,median)
-tw_med<-select(df_threatened_PD_w,median)
-
-
-
+rm(df_threatened_PD_w)
+gc()
